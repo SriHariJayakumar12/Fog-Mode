@@ -5,7 +5,9 @@ public class Controler {
     String name;
 
 
-    public String hello(){
-        return "helllow";
+    public String getName(){
+
+        return "jeneesh";
     }
+
 }
