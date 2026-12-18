@@ -21,13 +21,35 @@ public class Trips {
     private String fromStation;
     private String toStation;
     private String trainName;
+    private Instant scheduledDeparture;
+    private Instant scheduledArrival;
     private Instant startedAt;
     private int durationMinutes;
-    private Instant scheduledArrival;
 
-    // Status
-    private String status;
+    // The connection (fixed at trip start)
+    private String connectionStation;
+    private String connectionTrainName;
+    private String connectionToStation;
+    private Instant connectionDeparture;
+    private String fromPlatform;
+    private String toPlatform;
+    private int walkMinMinutes;
+    private int walkMaxMinutes;
+
+    // From the user
+    private int totalDelayMinutes;
+    private Instant lastUpdateAt;
+
+    // Check-ins
+    private String pendingPrompt;
+    private Instant promptSentAt;
+    private boolean nudgeSent;
+    private boolean arrivalNotified;
+
+    // Calculated by the Lambda
+    private int spareMinutes;
     private String riskState;
+    private String status;
 
     @DynamoDbPartitionKey
     @DynamoDbAttribute("trip_id")

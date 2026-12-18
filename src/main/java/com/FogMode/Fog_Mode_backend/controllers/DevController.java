@@ -23,18 +23,39 @@ public class DevController {
 
     @PostMapping
     public Trips create() {
+        Instant now = Instant.now();
+
         Trips t = new Trips();
         t.setTripId(UUID.randomUUID().toString());
         t.setUserPhone("9999999999");
         t.setUserName("Test User");
+
+        // journey 1
         t.setFromStation("Chennai");
         t.setToStation("Coimbatore");
         t.setTrainName("Test Express");
-        t.setStartedAt(Instant.now());
+        t.setScheduledDeparture(now);
+        t.setStartedAt(now);
         t.setDurationMinutes(5);
-        t.setScheduledArrival(Instant.now().plusSeconds(300));
+        t.setScheduledArrival(now.plusSeconds(5 * 60));
+
+        // connection
+        t.setConnectionStation("Coimbatore");
+        t.setConnectionTrainName("Kerala Express");
+        t.setConnectionToStation("Kerala");
+        t.setConnectionDeparture(now.plusSeconds(14 * 60));
+        t.setFromPlatform("1");
+        t.setToPlatform("4");
+        t.setWalkMinMinutes(6);
+        t.setWalkMaxMinutes(12);
+
+        // delay and state
+        t.setTotalDelayMinutes(0);
+        t.setLastUpdateAt(now);
+        t.setSpareMinutes(9);       // 14 - 5 - 0 delay
+        t.setRiskState("WATCH");    // 9 is between the walk range 6 and 12
         t.setStatus("RUNNING");
-        t.setRiskState("SAFE");
+
         repo.save(t);
         return t;
     }
