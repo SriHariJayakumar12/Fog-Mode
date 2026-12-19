@@ -73,18 +73,19 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
       <div className="main-area">
         <header className="topbar">
           <div className="topbar-left">
-            <Link to="/" className="brand-mark" style={{ width: '26px', height: '26px', fontSize: '0.75rem' }}>
+            <Link to="/" className="brand-mark" style={{ width: '26px', height: '26px', fontSize: '0.75rem', flexShrink: 0 }}>
               FM
             </Link>
-            <h1 style={{ fontSize: '1.05rem', fontWeight: 600 }}>{title}</h1>
+            <h1 className="topbar-title">{title}</h1>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span className="badge badge-sim">Simulated Data</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
+            <span className="badge badge-sim topbar-hide-mobile">Simulated Data</span>
             <Link to="/notifications" className="btn btn-secondary btn-sm" aria-label="Notifications">
               <Bell size={15} />
             </Link>
             <div
+              className="topbar-hide-mobile"
               style={{
                 display: 'flex',
                 alignItems: 'center',
