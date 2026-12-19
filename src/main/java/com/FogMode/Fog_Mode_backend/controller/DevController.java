@@ -1,4 +1,4 @@
-package com.FogMode.Fog_Mode_backend.controllers;
+package com.FogMode.Fog_Mode_backend.controller;
 import com.FogMode.Fog_Mode_backend.repos.TripRepo;
 import com.FogMode.Fog_Mode_backend.entities.Trips;
 import org.springframework.web.bind.annotation.PostMapping;

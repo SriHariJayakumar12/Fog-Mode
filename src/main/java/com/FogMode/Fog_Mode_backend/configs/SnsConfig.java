@@ -1,4 +1,4 @@
-package com.FogMode.Fog_Mode_backend.config;
+package com.FogMode.Fog_Mode_backend.configs;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
