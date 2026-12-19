@@ -1,12 +1,12 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   PlusCircle,
   Bell,
   Train,
-  Sliders,
   User,
+  Download,
 } from 'lucide-react';
 
 interface AppLayoutProps {
@@ -15,6 +15,26 @@ interface AppLayoutProps {
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
+  const [installPrompt, setInstallPrompt] = useState<any>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (installPrompt) {
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+    } else {
+      alert('To install Fog Mode: tap your browser menu (⋮ or Share) and select "Install app" or "Add to Home Screen".');
+    }
+  };
   const navItems = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: LayoutDashboard },
     { to: '/journey-1', label: 'Make a Trip', shortLabel: 'Trip', icon: PlusCircle },
@@ -81,6 +101,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
             <span className="badge badge-sim topbar-hide-mobile">Simulated Data</span>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleInstallClick}
+              aria-label="Download App"
+              title="Install Fog Mode App"
+            >
+              <Download size={15} />
+            </button>
             <Link to="/notifications" className="btn btn-secondary btn-sm" aria-label="Notifications">
               <Bell size={15} />
             </Link>
