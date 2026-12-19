@@ -1,0 +1,17 @@
+{
+  "name": "Fog Mode — Train Connection Monitor",
+  "short_name": "Fog Mode",
+  "description": "Never lose your connection. Monitor train transfers, platform walking times, and connection risk.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F7FB",
+  "theme_color": "#0F2942",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

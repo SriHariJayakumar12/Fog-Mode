@@ -16,11 +16,9 @@ interface AppLayoutProps {
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
   const navItems = [
-    { to: '/dashboard', label: 'Dashboard', shortLabel: 'Home', icon: LayoutDashboard },
-    { to: '/register', label: 'Register Journey', shortLabel: 'Register', icon: PlusCircle },
-    { to: '/notifications', label: 'Notifications', shortLabel: 'Alerts', icon: Bell },
-    { to: '/alternatives', label: 'Alternative Trains', shortLabel: 'Trains', icon: Train },
-    { to: '/demo', label: 'Demo Simulator', shortLabel: 'Demo', icon: Sliders },
+    { to: '/', label: 'Home', shortLabel: 'Home', icon: LayoutDashboard },
+    { to: '/journey-1', label: 'Make a Trip', shortLabel: 'Trip', icon: PlusCircle },
+    { to: '/review', label: 'Review', shortLabel: 'Review', icon: Train },
   ];
 
   return (

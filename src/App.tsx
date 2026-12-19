@@ -1,24 +1,20 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { LandingPage } from './pages/LandingPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { RegisterJourneyPage } from './pages/RegisterJourneyPage';
-import { JourneyDetailsPage } from './pages/JourneyDetailsPage';
-import { NotificationsPage } from './pages/NotificationsPage';
-import { AlternativesPage } from './pages/AlternativesPage';
-import { DemoControlPage } from './pages/DemoControlPage';
+import { HomePage } from './pages/HomePage';
+import { Journey1Page } from './pages/Journey1Page';
+import { Journey2Page } from './pages/Journey2Page';
+import { ReviewPage } from './pages/ReviewPage';
+import { LiveTripPage } from './pages/LiveTripPage';
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/register" element={<RegisterJourneyPage />} />
-        <Route path="/journeys/:id" element={<JourneyDetailsPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
-        <Route path="/alternatives" element={<AlternativesPage />} />
-        <Route path="/demo" element={<DemoControlPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/journey-1" element={<Journey1Page />} />
+        <Route path="/journey-2" element={<Journey2Page />} />
+        <Route path="/review" element={<ReviewPage />} />
+        <Route path="/trip/:id" element={<LiveTripPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
