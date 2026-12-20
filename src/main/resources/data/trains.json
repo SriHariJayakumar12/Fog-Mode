@@ -1,0 +1,46 @@
+[
+  {
+    "trainNumber": "FM101",
+    "trainName": "Chennai Demo Express",
+    "from": "MAS",
+    "to": "SA",
+    "departure": "06:00",
+    "arrival": "11:00",
+    "departurePlatform": "3",
+    "arrivalPlatform": "1",
+    "days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+  },
+  {
+    "trainNumber": "FM202",
+    "trainName": "Coimbatore Demo Express",
+    "from": "SA",
+    "to": "CBE",
+    "departure": "11:20",
+    "arrival": "14:00",
+    "departurePlatform": "4",
+    "arrivalPlatform": "2",
+    "days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+  },
+  {
+    "trainNumber": "FM303",
+    "trainName": "Erode Demo Passenger",
+    "from": "SA",
+    "to": "ED",
+    "departure": "12:00",
+    "arrival": "13:30",
+    "departurePlatform": "2",
+    "arrivalPlatform": "1",
+    "days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+  },
+  {
+    "trainNumber": "FM404",
+    "trainName": "Salem Demo Express",
+    "from": "MAS",
+    "to": "CBE",
+    "departure": "07:00",
+    "arrival": "13:00",
+    "departurePlatform": "2",
+    "arrivalPlatform": "3",
+    "days": ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
+  }
+]

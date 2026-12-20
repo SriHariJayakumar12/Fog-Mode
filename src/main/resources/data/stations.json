@@ -1,0 +1,22 @@
+[
+  {
+    "code": "MAS",
+    "name": "Chennai Central",
+    "city": "Chennai"
+  },
+  {
+    "code": "SA",
+    "name": "Salem Junction",
+    "city": "Salem"
+  },
+  {
+    "code": "CBE",
+    "name": "Coimbatore Junction",
+    "city": "Coimbatore"
+  },
+  {
+    "code": "ED",
+    "name": "Erode Junction",
+    "city": "Erode"
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "stationCode": "SA",
+    "fromPlatform": "1",
+    "toPlatform": "4",
+    "minWalkMinutes": 6,
+    "maxWalkMinutes": 12
+  },
+  {
+    "stationCode": "SA",
+    "fromPlatform": "1",
+    "toPlatform": "2",
+    "minWalkMinutes": 3,
+    "maxWalkMinutes": 6
+  },
+  {
+    "stationCode": "SA",
+    "fromPlatform": "2",
+    "toPlatform": "4",
+    "minWalkMinutes": 4,
+    "maxWalkMinutes": 8
+  }
+]

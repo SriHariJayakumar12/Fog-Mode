@@ -1,72 +1,39 @@
 package com.FogMode.Fog_Mode_backend.controller;
-import com.FogMode.Fog_Mode_backend.repos.TripRepo;
-import com.FogMode.Fog_Mode_backend.entities.Trips;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 
-
+import com.FogMode.Fog_Mode_backend.service.DataService;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.web.bind.annotation.*;
-import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 @RestController
-@RequestMapping("/dev/trips")
-public class DevController {
+@RequestMapping("/api")
+@CrossOrigin(origins = "*")
+public class DataController {
 
-    private final TripRepo repo;
+    private final DataService dataService;
 
-    public DevController(TripRepo repo) {
-        this.repo = repo;
+    public DataController(DataService dataService) {
+        this.dataService = dataService;
     }
 
-    @PostMapping
-    public Trips create() {
-        Instant now = Instant.now();
-
-        Trips t = new Trips();
-        t.setTripId(UUID.randomUUID().toString());
-        t.setUserPhone("9999999999");
-        t.setUserName("Test User");
-
-        // journey 1
-        t.setFromStation("Chennai");
-        t.setToStation("Coimbatore");
-        t.setTrainName("Test Express");
-        t.setScheduledDeparture(now);
-        t.setStartedAt(now);
-        t.setDurationMinutes(5);
-        t.setScheduledArrival(now.plusSeconds(5 * 60));
-
-        // connection
-        t.setConnectionStation("Coimbatore");
-        t.setConnectionTrainName("Kerala Express");
-        t.setConnectionToStation("Kerala");
-        t.setConnectionDeparture(now.plusSeconds(14 * 60));
-        t.setFromPlatform("1");
-        t.setToPlatform("4");
-        t.setWalkMinMinutes(6);
-        t.setWalkMaxMinutes(12);
-
-        // delay and state
-        t.setTotalDelayMinutes(0);
-        t.setLastUpdateAt(now);
-        t.setSpareMinutes(9);       // 14 - 5 - 0 delay
-        t.setRiskState("WATCH");    // 9 is between the walk range 6 and 12
-        t.setStatus("RUNNING");
-
-        repo.save(t);
-        return t;
+    @GetMapping("/stations")
+    public JsonNode stations() {
+        return dataService.getStations();
     }
 
-    @GetMapping("/{id}")
-    public Trips get(@PathVariable String id) {
-        return repo.findById(id);
+    @GetMapping("/trains")
+    public List<JsonNode> trains(
+            @RequestParam String from,
+            @RequestParam String to) {
+        return dataService.searchTrains(from, to);
     }
 
-    @GetMapping
-    public List<Trips> all() {
-        return repo.findAll();
+    @GetMapping("/transfers")
+    public List<JsonNode> transfers(
+            @RequestParam String station,
+            @RequestParam String fromPlatform,
+            @RequestParam String toPlatform) {
+        return dataService.getTransfers(station, fromPlatform, toPlatform);
     }
 }
