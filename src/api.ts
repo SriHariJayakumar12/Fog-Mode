@@ -9,324 +9,323 @@ import {
   Trip,
 } from './types/trip';
 
-export const MOCK_MODE = true;
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
-const ACTIVE_TRIP_KEY = 'fogmode_active_trip_v4';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080').replace(/\/$/, '');
+const ACTIVE_TRIP_KEY = 'fogmode_active_trip_id_v5';
+let stationCache: Station[] = [];
 
-const MOCK_STATIONS: Station[] = [
-  { id: 'MAS', name: 'Chennai Central', platforms: ['1', '2'] },
-  { id: 'SLM', name: 'Salem Junction', platforms: ['1', '2', '3', '4'] },
-  { id: 'CBE', name: 'Coimbatore Junction', platforms: ['1', '2', '4'] },
-];
+type BackendStation = { code: string; name: string; city?: string };
+type BackendTrain = {
+  trainNumber: string;
+  trainName: string;
+  from: string;
+  to: string;
+  departure: string;
+  arrival: string;
+  departurePlatform: string;
+  arrivalPlatform: string;
+  days?: string[];
+};
+type BackendTransfer = {
+  stationCode: string;
+  fromPlatform: string;
+  toPlatform: string;
+  minWalkMinutes: number;
+  maxWalkMinutes: number;
+};
+type BackendTrip = {
+  tripId: string;
+  userPhone?: string;
+  userName?: string;
+  fromStation: string;
+  toStation: string;
+  trainName: string;
+  scheduledDeparture: string;
+  scheduledArrival: string;
+  startedAt?: string | null;
+  durationMinutes: number;
+  connectionStation?: string | null;
+  connectionTrainName?: string | null;
+  connectionToStation?: string | null;
+  connectionDeparture?: string | null;
+  fromPlatform?: string | null;
+  toPlatform?: string | null;
+  walkMinMinutes?: number;
+  walkMaxMinutes?: number;
+  totalDelayMinutes?: number;
+  lastUpdateAt?: string;
+  pendingPrompt?: PendingPromptType;
+  spareMinutes?: number;
+  riskState?: string;
+  status?: string;
+};
 
-const MOCK_JOURNEYS: JourneyOption[] = [
-  {
-    journeyId: 'J-MAS-SLM-1',
-    trainName: 'Chennai-Salem Express',
-    fromStation: 'MAS',
-    toStation: 'SLM',
-    direct: false,
-    departure: '2026-12-19T04:40:00Z',
-    arrival: '2026-12-19T04:45:00Z',
-    durationMinutes: 5,
-    arrivalPlatform: '1',
-  },
-  {
-    journeyId: 'J-MAS-SLM-2',
-    trainName: 'Salem Intercity',
-    fromStation: 'MAS',
-    toStation: 'SLM',
-    direct: false,
-    departure: '2026-12-19T04:50:00Z',
-    arrival: '2026-12-19T04:56:00Z',
-    durationMinutes: 6,
-    arrivalPlatform: '2',
-  },
-];
+async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(options.headers || {}),
+    },
+  });
 
-const MOCK_CONNECTIONS: ConnectionOption[] = [
-  {
-    journeyId: 'J-SLM-CBE-1',
-    trainName: 'Salem-CBE Passenger',
-    departurePlatform: '4',
-    departure: '2026-12-19T04:54:00Z',
-    arrival: '2026-12-19T04:58:00Z',
-    durationMinutes: 4,
-    walkMinMinutes: 3,
-    walkMaxMinutes: 5,
-    spareMinutes: 9,
-    connectionStatus: 'ON_TIME',
-    selectable: true,
-  },
-  {
-    journeyId: 'J-SLM-CBE-2',
-    trainName: 'Kovai Express',
-    departurePlatform: '2',
-    departure: '2026-12-19T05:00:00Z',
-    arrival: '2026-12-19T05:04:00Z',
-    durationMinutes: 4,
-    walkMinMinutes: 8,
-    walkMaxMinutes: 12,
-    spareMinutes: 15,
-    connectionStatus: 'ON_TIME',
-    selectable: true,
-  },
-  {
-    journeyId: 'J-SLM-CBE-3',
-    trainName: 'Fast Pass',
-    departurePlatform: '3',
-    departure: '2026-12-19T04:49:00Z',
-    arrival: '2026-12-19T04:53:00Z',
-    durationMinutes: 4,
-    walkMinMinutes: 4,
-    walkMaxMinutes: 6,
-    spareMinutes: 4,
-    connectionStatus: 'LIKELY_MISSED',
-    selectable: false,
-  },
-];
-
-function stationName(id: string): string {
-  return MOCK_STATIONS.find((s) => s.id === id)?.name || id;
-}
-
-function computeMockBackendStatus(
-  spare: number,
-  walkMin: number,
-  walkMax: number
-): ConnectionStatus {
-  if (spare >= walkMax) return 'ON_TIME';
-  if (spare >= walkMin) return 'DELAY';
-  return 'LIKELY_MISSED';
-}
-
-function loadMockTrip(): Trip | null {
-  try {
-    const raw = localStorage.getItem(ACTIVE_TRIP_KEY);
-    return raw ? (JSON.parse(raw) as Trip) : null;
-  } catch {
-    return null;
+  if (!response.ok) {
+    const detail = await response.text().catch(() => '');
+    throw new Error(detail || `Backend request failed (${response.status} ${response.statusText})`);
   }
+
+  if (response.status === 204) return undefined as T;
+  return response.json() as Promise<T>;
 }
 
-function saveMockTrip(trip: Trip): Trip {
-  localStorage.setItem(ACTIVE_TRIP_KEY, JSON.stringify(trip));
-  return trip;
+function stationLabel(code: string): string {
+  return stationCache.find((station) => station.id === code)?.name || code;
+}
+
+function addDays(date: string, days: number): string {
+  const value = new Date(`${date}T12:00:00+05:30`);
+  value.setUTCDate(value.getUTCDate() + days);
+  return value.toISOString().slice(0, 10);
+}
+
+function weekdayCode(date: string): string {
+  return ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][
+    new Date(`${date}T12:00:00+05:30`).getUTCDay()
+  ];
+}
+
+/** Backend timetable strings are local Indian railway times (HH:mm). */
+function timetableInstant(date: string, time: string, notBefore?: string): string {
+  const [hours, minutes] = time.split(':').map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
+    throw new Error(`Invalid timetable time: ${time}`);
+  }
+
+  let day = date;
+  let instant = new Date(`${day}T${time}:00+05:30`);
+  if (notBefore && instant.getTime() <= new Date(notBefore).getTime()) {
+    day = addDays(day, 1);
+    instant = new Date(`${day}T${time}:00+05:30`);
+  }
+  return instant.toISOString();
+}
+
+function durationMinutes(start: string, end: string): number {
+  return Math.max(0, Math.round((new Date(end).getTime() - new Date(start).getTime()) / 60000));
+}
+
+function mapTrain(train: BackendTrain, date: string): JourneyOption {
+  const departure = timetableInstant(date, train.departure);
+  const arrival = timetableInstant(date, train.arrival, departure);
+  return {
+    journeyId: train.trainNumber,
+    trainNumber: train.trainNumber,
+    trainName: train.trainName,
+    fromStation: train.from,
+    toStation: train.to,
+    fromStationName: stationLabel(train.from),
+    toStationName: stationLabel(train.to),
+    direct: true,
+    departure,
+    arrival,
+    departureTime: train.departure,
+    arrivalTime: train.arrival,
+    travelDate: date,
+    durationMinutes: durationMinutes(departure, arrival),
+    departurePlatform: train.departurePlatform,
+    arrivalPlatform: train.arrivalPlatform,
+  };
+}
+
+function mapBackendTrip(raw: BackendTrip): Trip {
+  const risk = (raw.riskState || '').toUpperCase().replace(/[ -]/g, '_');
+  let connectionStatus: ConnectionStatus | null = null;
+  if (raw.connectionTrainName) {
+    if (risk.includes('MISSED')) connectionStatus = 'LIKELY_MISSED';
+    else if (risk.includes('WATCH') || risk.includes('DELAY') || risk.includes('RISK') || risk.includes('CAUTION')) connectionStatus = 'DELAY';
+    else connectionStatus = 'ON_TIME';
+  }
+
+  return {
+    tripId: raw.tripId,
+    status: (raw.status || '').toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'RUNNING',
+    fromStation: stationLabel(raw.fromStation),
+    toStation: stationLabel(raw.toStation),
+    trainName: raw.trainName,
+    scheduledDeparture: raw.scheduledDeparture,
+    scheduledArrival: raw.scheduledArrival,
+    durationMinutes: raw.durationMinutes,
+    connectionStation: raw.connectionStation ? stationLabel(raw.connectionStation) : null,
+    connectionTrainName: raw.connectionTrainName || null,
+    connectionToStation: raw.connectionToStation ? stationLabel(raw.connectionToStation) : null,
+    connectionDeparture: raw.connectionDeparture || null,
+    fromPlatform: raw.fromPlatform || null,
+    toPlatform: raw.toPlatform || null,
+    walkMinMinutes: raw.walkMinMinutes ?? null,
+    walkMaxMinutes: raw.walkMaxMinutes ?? null,
+    totalDelayMinutes: raw.totalDelayMinutes ?? 0,
+    spareMinutes: raw.spareMinutes ?? null,
+    lastUpdateAt: raw.lastUpdateAt || new Date().toISOString(),
+    connectionStatus,
+    pendingPrompt: raw.pendingPrompt || null,
+    userName: raw.userName,
+    userPhone: raw.userPhone,
+  };
+}
+
+function formatRiskFromTransfer(gap: number, walkMin: number, walkMax: number): ConnectionStatus {
+  if (gap < walkMin) return 'LIKELY_MISSED';
+  if (gap < walkMax) return 'DELAY';
+  return 'ON_TIME';
 }
 
 export const api = {
   async getStations(): Promise<Station[]> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/stations`);
-      return res.json();
-    }
-    return MOCK_STATIONS;
+    const raw = await request<BackendStation[]>('/api/stations');
+    stationCache = raw.map((station) => ({
+      id: station.code,
+      name: station.name,
+      city: station.city,
+      platforms: [],
+    }));
+    return stationCache;
   },
 
-  async getJourneys(from: string, to: string): Promise<JourneyOption[]> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/journeys?from=${from}&to=${to}`);
-      return res.json();
-    }
-    return MOCK_JOURNEYS.map((j) => ({
-      ...j,
-      fromStation: from,
-      toStation: to,
-    }));
+  async getJourneys(from: string, to: string, travelDate: string): Promise<JourneyOption[]> {
+    const params = new URLSearchParams({ from, to });
+    const raw = await request<BackendTrain[]>(`/api/trains?${params.toString()}`);
+    const day = weekdayCode(travelDate);
+    return raw
+      .filter((train) => !train.days?.length || train.days.includes(day))
+      .map((train) => mapTrain(train, travelDate))
+      .sort((a, b) => a.departure.localeCompare(b.departure));
   },
 
   async getConnections(
     station: string,
     arrivalPlatform: string,
     arrivalTime: string,
-    to: string
+    to: string,
+    travelDate: string
   ): Promise<ConnectionOption[]> {
-    if (!MOCK_MODE) {
-      const res = await fetch(
-        `${API_BASE}/api/connections?station=${station}&arrivalPlatform=${arrivalPlatform}&arrivalTime=${encodeURIComponent(
-          arrivalTime
-        )}&to=${to}`
-      );
-      return res.json();
+    const trainParams = new URLSearchParams({ from: station, to });
+    const trains = await request<BackendTrain[]>(`/api/trains?${trainParams.toString()}`);
+    const arrivalMs = new Date(arrivalTime).getTime();
+    const serviceDay = weekdayCode(travelDate);
+    const results: ConnectionOption[] = [];
+
+    for (const train of trains.filter((item) => !item.days?.length || item.days.includes(serviceDay))) {
+      const transferParams = new URLSearchParams({
+        station,
+        fromPlatform: arrivalPlatform,
+        toPlatform: train.departurePlatform,
+      });
+      const transfers = await request<BackendTransfer[]>(`/api/transfers?${transferParams.toString()}`);
+      if (!transfers.length) continue;
+
+      const transfer = transfers[0];
+      const departure = timetableInstant(travelDate, train.departure, arrivalTime);
+      const arrival = timetableInstant(travelDate, train.arrival, departure);
+      const gap = Math.round((new Date(departure).getTime() - arrivalMs) / 60000);
+      if (gap < 0) continue;
+
+      const walkMin = Number(transfer.minWalkMinutes);
+      const walkMax = Number(transfer.maxWalkMinutes);
+      const spare = gap - walkMax;
+      results.push({
+        journeyId: train.trainNumber,
+        trainNumber: train.trainNumber,
+        trainName: train.trainName,
+        fromStation: train.from,
+        toStation: train.to,
+        fromStationName: stationLabel(train.from),
+        toStationName: stationLabel(train.to),
+        departurePlatform: train.departurePlatform,
+        arrivalPlatform: train.arrivalPlatform,
+        departure,
+        arrival,
+        durationMinutes: durationMinutes(departure, arrival),
+        walkMinMinutes: walkMin,
+        walkMaxMinutes: walkMax,
+        connectionGapMinutes: gap,
+        spareMinutes: spare,
+        connectionStatus: formatRiskFromTransfer(gap, walkMin, walkMax),
+        selectable: gap >= walkMin,
+      });
     }
-    return [...MOCK_CONNECTIONS].sort(
-      (a, b) => new Date(a.departure).getTime() - new Date(b.departure).getTime()
-    );
+
+    return results.sort((a, b) => a.departure.localeCompare(b.departure));
   },
 
   async createTrip(payload: CreateTripRequest): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      return res.json();
-    }
-
-    const j1 =
-      MOCK_JOURNEYS.find((j) => j.journeyId === payload.journey1Id) ||
-      MOCK_JOURNEYS[0];
-    const j2 = payload.journey2Id
-      ? MOCK_CONNECTIONS.find((c) => c.journeyId === payload.journey2Id)
-      : undefined;
-
-    const trip: Trip = {
-      tripId: `TRP-${Math.floor(1000 + Math.random() * 9000)}`,
-      status: 'RUNNING',
-      fromStation: stationName(j1.fromStation),
-      toStation: stationName(j1.toStation),
-      trainName: j1.trainName,
-      scheduledDeparture: j1.departure,
-      scheduledArrival: j1.arrival,
-      durationMinutes: j1.durationMinutes,
-      connectionStation: j2 ? stationName(j1.toStation) : null,
-      connectionTrainName: j2 ? j2.trainName : null,
-      connectionToStation: j2 ? 'Coimbatore Junction' : null,
-      connectionDeparture: j2 ? j2.departure : null,
-      fromPlatform: j2 ? j1.arrivalPlatform : null,
-      toPlatform: j2 ? j2.departurePlatform : null,
-      walkMinMinutes: j2 ? j2.walkMinMinutes : null,
-      walkMaxMinutes: j2 ? j2.walkMaxMinutes : null,
-      totalDelayMinutes: 0,
-      spareMinutes: j2 ? j2.spareMinutes : null,
-      lastUpdateAt: new Date().toISOString(),
-      connectionStatus: j2 ? j2.connectionStatus : null,
-      pendingPrompt: null,
+    const first = payload.journey1;
+    const second = payload.journey2;
+    const body = {
+      userName: payload.userName.trim(),
+      userPhone: payload.userPhone.trim(),
+      fromStation: first.fromStation,
+      toStation: first.toStation,
+      trainName: first.trainName,
+      scheduledDeparture: first.departure,
+      scheduledArrival: first.arrival,
+      durationMinutes: first.durationMinutes,
+      connectionStation: second ? first.toStation : null,
+      connectionTrainName: second?.trainName ?? null,
+      connectionToStation: second?.toStation ?? null,
+      connectionDeparture: second?.departure ?? null,
+      fromPlatform: second ? first.arrivalPlatform : null,
+      toPlatform: second?.departurePlatform ?? null,
+      walkMinMinutes: second?.walkMinMinutes ?? 0,
+      walkMaxMinutes: second?.walkMaxMinutes ?? 0,
     };
 
-    return saveMockTrip(trip);
+    const created = await request<BackendTrip>('/api/trips', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+    // TripController exposes a separate start endpoint; call it after creation.
+    const started = await request<BackendTrip>(`/api/trips/${encodeURIComponent(created.tripId)}/start`, {
+      method: 'POST',
+    });
+    localStorage.setItem(ACTIVE_TRIP_KEY, created.tripId);
+    return mapBackendTrip(started);
   },
 
   async getActiveTrip(): Promise<Trip | null> {
-    return loadMockTrip();
+    const id = localStorage.getItem(ACTIVE_TRIP_KEY);
+    if (!id) return null;
+    try {
+      return await this.getTrip(id);
+    } catch {
+      localStorage.removeItem(ACTIVE_TRIP_KEY);
+      return null;
+    }
   },
 
   async getTrip(id: string): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips/${id}`);
-      return res.json();
+    if (!stationCache.length) {
+      try { await this.getStations(); } catch { /* Keep station codes visible if the lookup is unavailable. */ }
     }
-    const trip = loadMockTrip();
-    if (!trip || trip.tripId !== id) throw new Error('Trip not found');
-    return trip;
+    const raw = await request<BackendTrip>(`/api/trips/${encodeURIComponent(id)}`);
+    return mapBackendTrip(raw);
   },
 
-  async reportDelay(
-    id: string,
-    reason: DelayReason,
-    minutes: number
-  ): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips/${id}/delay`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reason, minutes }),
-      });
-      return res.json();
-    }
-    const trip = loadMockTrip();
-    if (!trip) throw new Error('Trip not found');
-
-    const totalDelayMinutes = trip.totalDelayMinutes + minutes;
-    let spareMinutes = trip.spareMinutes;
-    let connectionStatus = trip.connectionStatus;
-
-    if (
-      trip.connectionStation &&
-      trip.spareMinutes !== null &&
-      trip.walkMinMinutes !== null &&
-      trip.walkMaxMinutes !== null
-    ) {
-      spareMinutes = trip.spareMinutes - minutes;
-      connectionStatus = computeMockBackendStatus(
-        spareMinutes,
-        trip.walkMinMinutes,
-        trip.walkMaxMinutes
-      );
-    }
-
-    const updated: Trip = {
-      ...trip,
-      totalDelayMinutes,
-      spareMinutes,
-      connectionStatus,
-      pendingPrompt: totalDelayMinutes > 0 ? 'MIDWAY_CHECK' : trip.pendingPrompt,
-      lastUpdateAt: new Date().toISOString(),
-    };
-    return saveMockTrip(updated);
-  },
-
-  async submitCheckIn(
-    id: string,
-    prompt: PendingPromptType,
-    answer: string
-  ): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips/${id}/checkin`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, answer }),
-      });
-      return res.json();
-    }
-    const trip = loadMockTrip();
-    if (!trip) throw new Error('Trip not found');
-    return saveMockTrip({
-      ...trip,
-      pendingPrompt: null,
-      lastUpdateAt: new Date().toISOString(),
+  async reportDelay(id: string, _reason: DelayReason, minutes: number): Promise<Trip> {
+    const params = new URLSearchParams({ minutes: String(minutes) });
+    const raw = await request<BackendTrip>(`/api/trips/${encodeURIComponent(id)}/delay?${params.toString()}`, {
+      method: 'POST',
     });
+    return mapBackendTrip(raw);
   },
 
-  async switchConnection(id: string, journeyId: string): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips/${id}/switch`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ journeyId }),
-      });
-      return res.json();
-    }
-    const trip = loadMockTrip();
-    if (!trip) throw new Error('Trip not found');
-    const next = MOCK_CONNECTIONS.find((c) => c.journeyId === journeyId);
-    if (!next) throw new Error('Connection not found');
-
-    const spare = next.spareMinutes - trip.totalDelayMinutes;
-    const status = computeMockBackendStatus(
-      spare,
-      next.walkMinMinutes,
-      next.walkMaxMinutes
-    );
-
-    return saveMockTrip({
-      ...trip,
-      connectionTrainName: next.trainName,
-      connectionDeparture: next.departure,
-      toPlatform: next.departurePlatform,
-      walkMinMinutes: next.walkMinMinutes,
-      walkMaxMinutes: next.walkMaxMinutes,
-      spareMinutes: spare,
-      connectionStatus: status,
-      lastUpdateAt: new Date().toISOString(),
-    });
+  async submitCheckIn(_id: string, _prompt: PendingPromptType, _answer: string): Promise<Trip> {
+    throw new Error('Check-in is not available: the current Spring Boot backend does not expose a check-in endpoint yet.');
   },
 
-  async confirmArrived(id: string): Promise<Trip> {
-    if (!MOCK_MODE) {
-      const res = await fetch(`${API_BASE}/api/trips/${id}/arrived`, {
-        method: 'POST',
-      });
-      return res.json();
-    }
-    const trip = loadMockTrip();
-    if (!trip) throw new Error('Trip not found');
-    return saveMockTrip({
-      ...trip,
-      status: 'COMPLETED',
-      pendingPrompt: null,
-      lastUpdateAt: new Date().toISOString(),
-    });
+  async switchConnection(_id: string, _journeyId: string): Promise<Trip> {
+    throw new Error('Switching connections is not available: the current Spring Boot backend does not expose a switch endpoint yet.');
+  },
+
+  async confirmArrived(_id: string): Promise<Trip> {
+    throw new Error('Arrival confirmation is not available: the current Spring Boot backend does not expose an arrival endpoint yet.');
   },
 };

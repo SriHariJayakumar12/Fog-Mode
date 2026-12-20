@@ -12,30 +12,47 @@ export type DelayReason =
 export interface Station {
   id: string;
   name: string;
+  city?: string;
   platforms: string[];
 }
 
+/** Normalized form of the train objects returned by GET /api/trains. */
 export interface JourneyOption {
   journeyId: string;
+  trainNumber: string;
   trainName: string;
   fromStation: string;
   toStation: string;
+  fromStationName: string;
+  toStationName: string;
   direct: boolean;
-  departure: string; // ISO-8601 UTC
-  arrival: string;   // ISO-8601 UTC
+  departure: string; // ISO-8601 instant derived from the timetable's IST HH:mm value
+  arrival: string;
+  departureTime: string;
+  arrivalTime: string;
+  travelDate: string;
   durationMinutes: number;
+  departurePlatform: string;
   arrivalPlatform: string;
 }
 
+/** A train plus the matching platform transfer returned by the backend. */
 export interface ConnectionOption {
   journeyId: string;
+  trainNumber: string;
   trainName: string;
+  fromStation: string;
+  toStation: string;
+  fromStationName: string;
+  toStationName: string;
   departurePlatform: string;
-  departure: string; // ISO-8601 UTC
-  arrival: string;   // ISO-8601 UTC
+  arrivalPlatform: string;
+  departure: string;
+  arrival: string;
   durationMinutes: number;
   walkMinMinutes: number;
   walkMaxMinutes: number;
+  connectionGapMinutes: number;
   spareMinutes: number;
   connectionStatus: ConnectionStatus;
   selectable: boolean;
@@ -63,9 +80,13 @@ export interface Trip {
   lastUpdateAt: string;
   connectionStatus: ConnectionStatus | null;
   pendingPrompt: PendingPromptType;
+  userName?: string;
+  userPhone?: string;
 }
 
 export interface CreateTripRequest {
-  journey1Id: string;
-  journey2Id?: string;
+  userName: string;
+  userPhone: string;
+  journey1: JourneyOption;
+  journey2?: ConnectionOption;
 }

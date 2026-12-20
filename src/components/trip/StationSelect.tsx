@@ -30,7 +30,7 @@ export const StationSelect: React.FC<StationSelectProps> = ({
         <option value="">Select station...</option>
         {stations.map((s) => (
           <option key={s.id} value={s.id} disabled={s.id === excludeId}>
-            {s.name} ({s.id})
+            {s.name}{s.city ? ` · ${s.city}` : ''} ({s.id})
           </option>
         ))}
       </select>

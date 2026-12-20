@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
+import { Snowfall } from '../common/Snowfall';
 import {
   LayoutDashboard,
   PlusCircle,
-  Bell,
   Train,
   User,
   Download,
@@ -38,11 +38,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
   const navItems = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: LayoutDashboard },
     { to: '/journey-1', label: 'Make a Trip', shortLabel: 'Trip', icon: PlusCircle },
-    { to: '/review', label: 'Review', shortLabel: 'Review', icon: Train },
   ];
 
   return (
-    <div className="app-layout">
+    <div className="app-layout winter-theme">
+      <Snowfall />
       {/* Desktop Navy Sidebar */}
       <aside className="sidebar">
         <div className="sidebar-brand">
@@ -100,7 +100,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
-            <span className="badge badge-sim topbar-hide-mobile">Simulated Data</span>
+            <span className="badge badge-sim topbar-hide-mobile">❄ Winter Edition</span>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
@@ -110,9 +110,6 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ title, children }) => {
             >
               <Download size={15} />
             </button>
-            <Link to="/notifications" className="btn btn-secondary btn-sm" aria-label="Notifications">
-              <Bell size={15} />
-            </Link>
             <div
               className="topbar-hide-mobile"
               style={{
