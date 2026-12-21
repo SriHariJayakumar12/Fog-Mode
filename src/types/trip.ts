@@ -1,5 +1,5 @@
 export type ConnectionStatus = 'ON_TIME' | 'DELAY' | 'LIKELY_MISSED';
-export type TripStatus = 'RUNNING' | 'COMPLETED';
+export type TripStatus = 'CREATED' | 'RUNNING' | 'COMPLETED';
 export type PendingPromptType = 'DEPARTURE_CHECK' | 'MIDWAY_CHECK' | 'ARRIVAL_CHECK' | null;
 export type DelayReason =
   | 'SIGNAL'

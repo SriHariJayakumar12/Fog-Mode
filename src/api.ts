@@ -1,3 +1,4 @@
+
 import {
   ConnectionOption,
   ConnectionStatus,
@@ -93,7 +94,6 @@ function weekdayCode(date: string): string {
   ];
 }
 
-/** Backend timetable strings are local Indian railway times (HH:mm). */
 function timetableInstant(date: string, time: string, notBefore?: string): string {
   const [hours, minutes] = time.split(':').map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) {
@@ -139,15 +139,22 @@ function mapTrain(train: BackendTrain, date: string): JourneyOption {
 function mapBackendTrip(raw: BackendTrip): Trip {
   const risk = (raw.riskState || '').toUpperCase().replace(/[ -]/g, '_');
   let connectionStatus: ConnectionStatus | null = null;
+
   if (raw.connectionTrainName) {
     if (risk.includes('MISSED')) connectionStatus = 'LIKELY_MISSED';
     else if (risk.includes('WATCH') || risk.includes('DELAY') || risk.includes('RISK') || risk.includes('CAUTION')) connectionStatus = 'DELAY';
     else connectionStatus = 'ON_TIME';
   }
 
+  const backendStatus = (raw.status || '').toUpperCase();
+
   return {
     tripId: raw.tripId,
-    status: (raw.status || '').toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'RUNNING',
+    status: backendStatus === 'COMPLETED'
+      ? 'COMPLETED'
+      : backendStatus === 'CREATED'
+        ? 'CREATED'
+        : 'RUNNING',
     fromStation: stationLabel(raw.fromStation),
     toStation: stationLabel(raw.toStation),
     trainName: raw.trainName,
@@ -231,6 +238,7 @@ export const api = {
       const walkMin = Number(transfer.minWalkMinutes);
       const walkMax = Number(transfer.maxWalkMinutes);
       const spare = gap - walkMax;
+
       results.push({
         journeyId: train.trainNumber,
         trainNumber: train.trainNumber,
@@ -259,6 +267,7 @@ export const api = {
   async createTrip(payload: CreateTripRequest): Promise<Trip> {
     const first = payload.journey1;
     const second = payload.journey2;
+
     const body = {
       userName: payload.userName.trim(),
       userPhone: payload.userPhone.trim(),
@@ -282,11 +291,16 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
-    // TripController exposes a separate start endpoint; call it after creation.
-    const started = await request<BackendTrip>(`/api/trips/${encodeURIComponent(created.tripId)}/start`, {
-      method: 'POST',
-    });
+
     localStorage.setItem(ACTIVE_TRIP_KEY, created.tripId);
+    return mapBackendTrip(created);
+  },
+
+  async startTrip(id: string): Promise<Trip> {
+    const started = await request<BackendTrip>(
+      `/api/trips/${encodeURIComponent(id)}/start`,
+      { method: 'POST' }
+    );
     return mapBackendTrip(started);
   },
 
